@@ -11,7 +11,7 @@ defaults write com.apple.finder AppleShowAllFiles -bool true
 defaults write com.apple.finder ShowPathbar -bool true
 
 #=============================================================================
-# DOCK SETTINGS  
+# DOCK SETTINGS
 #=============================================================================
 
 # Auto-hide the Dock to save screen space
@@ -20,8 +20,8 @@ defaults write com.apple.dock autohide -bool true
 # Set Dock icon size to 48 pixels (medium size)
 defaults write com.apple.dock tilesize -int 48
 
-# Position Dock on the right side of screen (more vertical space for code)
-defaults write com.apple.dock orientation -string "right"
+# Position Dock at the bottom of the screen
+defaults write com.apple.dock orientation -string "bottom"
 
 # Disable Dock magnification effect when hovering
 defaults write com.apple.dock magnification -bool false
@@ -40,6 +40,10 @@ defaults write com.apple.dock show-recents -bool false
 
 # Show indicators for open applications (small dots under icons)
 defaults write com.apple.dock show-process-indicators -bool true
+
+# Remove all pinned apps and folders - leaves only Finder and Trash, which can't be removed
+defaults write com.apple.dock persistent-apps -array
+defaults write com.apple.dock persistent-others -array
 
 #=============================================================================
 # KEYBOARD & INPUT SETTINGS
@@ -72,9 +76,6 @@ defaults write NSGlobalDomain AppleScrollerPagingBehavior -bool true
 
 # Set highlight color to green (RGB: 0.65, 0.85, 0.58) - customize as needed
 defaults write NSGlobalDomain AppleHighlightColor -string "0.650980 0.850980 0.580392"
-
-# Light font smoothing for better text clarity on external monitors
-defaults write NSGlobalDomain AppleFontSmoothing -int 1
 
 # Font anti-aliasing threshold - improves text rendering for small fonts
 defaults write NSGlobalDomain AppleAntiAliasingThreshold -int 1
@@ -208,16 +209,6 @@ defaults write com.apple.ActivityMonitor ShowCategory -int 0
 
 
 #=============================================================================
-# SAFARI SETTINGS
-#=============================================================================
-
-# Enable ⌃Tab / ⌃⇧Tab to cycle through tabs
-defaults write com.apple.Safari UseTabShortcuts -bool true
-
-# Use separate (traditional) tab layout - tab bar below address bar
-defaults write com.apple.Safari TabLayout -int 0
-
-#=============================================================================
 # RESTART REQUIRED SERVICES
 #=============================================================================
 
@@ -226,14 +217,10 @@ echo "Restarting affected applications..."
 # Restart Finder to apply changes
 killall "Finder" > /dev/null 2>&1
 
-# Restart Dock to apply changes  
+# Restart Dock to apply changes
 killall "Dock" > /dev/null 2>&1
 
 # Restart SystemUIServer to apply menu bar changes
 killall "SystemUIServer" > /dev/null 2>&1
 
 echo "macOS customization complete! Some changes may require a logout/restart to take effect."
-
-
-
-
