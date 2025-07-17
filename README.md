@@ -1,35 +1,60 @@
-# config
+# dotfiles
 
 Packages, apps, dotfiles and system defaults for my Macs. It works on Apple Silicon and Intel.
 
-## Setup
+The Mac has two accounts. The admin account owns Homebrew and the apps and holds personal data such as the Apple ID, passwords and cards. A standard dev account, mine is `pxc0de`, is where code and agents run. From there they can use every installed tool but cannot replace it or read the admin's files.
 
-On a new Mac:
+## New Mac
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/pxc0de/config/main/setup.sh | bash
-```
+1. In Setup Assistant, create the admin account and sign in to your Apple ID there.
+2. As admin, run:
 
-This installs Homebrew and the Xcode Command Line Tools, clones the repo into `~/config`, and runs `./setup.sh`. Restart when it finishes.
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/pxc0de/dotfiles/main/setup.sh | bash
+   ```
 
-After that, run `./setup.sh` whenever you pull changes or want upgrades. Each run does the following:
+   It asks for the admin password, then for a name and password for the dev account, then the admin password again so the dev account can unlock FileVault. The rest runs unattended. It installs Homebrew and everything in the `Brewfile`, creates the dev account as a standard user, and applies `macos.sh`.
 
-1. Installs anything new in the `Brewfile` and upgrades every package and app.
-2. Links the dotfiles into `$HOME`, moving any conflicting file to `<file>.bak`.
-3. Installs and updates the Rust toolchain, tmux plugins and Neovim plugins.
-4. Applies the macOS defaults in `macos.sh`.
+   To skip the name prompt, pass it in front of `bash`:
 
-Commit `lazy-lock.json` afterwards if the Neovim plugins changed. The script never uninstalls anything.
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/pxc0de/dotfiles/main/setup.sh | DEV_USER=alice bash
+   ```
+
+3. Log in to the dev account and run the same command. It opens GitHub in the browser to log in `gh`, and asks for a new SSH key passphrase, which Keychain remembers. Then it links the dotfiles, installs the Rust toolchain, and installs the tmux and Neovim plugins.
+4. Restart.
+
+Do not sign the dev account in to your personal Apple ID or Google account, because they sync saved passwords and cards.
+
+## Day to day
+
+| Account | Command | What it does |
+|---|---|---|
+| admin | `cd ~/dotfiles && git pull && ./setup.sh` | Installs anything new in the `Brewfile` and upgrades every package and app. |
+| dev | `./setup.sh` | Relinks dotfiles and updates the Rust toolchain and the tmux and Neovim plugins. Commit `lazy-lock.json` if it changed. |
+
+Edit and push the repo from the dev account. The admin copy only pulls. Neither command uninstalls anything, and once a standard account exists the admin run no longer asks for a name.
+
+## Using it yourself
+
+Fork the repo, then change these before running it:
+
+| File | Change |
+|---|---|
+| `setup.sh` | `REPO_URL` on line 4, to your fork. |
+| `README.md` | The `curl` URLs above. |
+| `dotfiles/git/.config/git/config` | Your git name and email. |
+| `Brewfile` | The tools and apps you want. |
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `Brewfile` | Every installed tool and app. Add a line and run `./setup.sh` to install it. |
-| `setup.sh` | The setup and upgrade run described above. |
-| `macos.sh` | System preferences. Some take effect only after a restart. |
-| `dotfiles/` | One [GNU Stow](https://www.gnu.org/software/stow/) package per program. Each mirrors `$HOME` and is symlinked into it. |
+| `Brewfile` | Every installed tool and app. Fonts install for all users. |
+| `setup.sh` | The setup for whichever account runs it. |
+| `macos.sh` | Per-user system preferences, including a home folder only its owner can open. |
+| `dotfiles/` | One [GNU Stow](https://www.gnu.org/software/stow/) package per program, linked into the dev account's home. |
 
-To add a program's config, create `dotfiles/<program>/` with the same paths it has under `$HOME`, such as `dotfiles/myapp/.config/myapp/config.yml`. Then run `./setup.sh`.
+`dotfiles/npm/.npmrc` turns off npm install scripts, the usual entry point for supply-chain attacks. Allow them for one install with `npm install --ignore-scripts=false`.
 
 Machine-local shell settings, such as private aliases and SSH hosts, go in `~/.zshrc.local`. That file is not in the repo.
