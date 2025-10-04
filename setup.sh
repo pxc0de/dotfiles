@@ -34,7 +34,11 @@ elif ! load_brew; then
 fi
 
 if [[ -z "${BASH_SOURCE[0]:-}" ]]; then
-    [[ -d "$HOME/dotfiles/.git" ]] || git clone "$REPO_URL" "$HOME/dotfiles"
+    if [[ -d "$HOME/dotfiles/.git" ]]; then
+        try git -C "$HOME/dotfiles" pull --ff-only
+    else
+        git clone "$REPO_URL" "$HOME/dotfiles"
+    fi
     exec bash "$HOME/dotfiles/setup.sh" </dev/tty
 fi
 
@@ -51,9 +55,14 @@ has_standard_user() {
 is_agent() { dseditgroup -o checkmember -m "$(id -un)" agents >/dev/null 2>&1; }
 
 create_standard_user() {
-    id "$1" >/dev/null 2>&1 && return
-    log "Creating the standard user $1. Enter a password for $1, then your own"
-    sudo sysadminctl -addUser "$1" -fullName "$1" -password - -adminUser "$(id -un)" -adminPassword -
+    if ! id "$1" >/dev/null 2>&1; then
+        log "Creating the standard user $1. Enter a new password for $1"
+        sudo sysadminctl interactive -addUser "$1" -fullName "$1" -password -
+    fi
+    if sysadminctl -secureTokenStatus "$1" 2>&1 | grep -q DISABLED; then
+        log "Letting $1 unlock FileVault. Enter your own password, then the password of $1"
+        sudo sysadminctl -secureTokenOn "$1" -password - -adminUser "$(id -un)" -adminPassword -
+    fi
 }
 
 create_dev_user() {
@@ -74,13 +83,14 @@ setup_agent_host() {
     dscl . -read /Groups/agents >/dev/null 2>&1 || sudo dseditgroup -o create agents
     dseditgroup -o checkmember -m "$AGENT_USER" agents >/dev/null 2>&1 || sudo dseditgroup -o edit -a "$AGENT_USER" -t user agents
     printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nAllowGroups agents\n' | sudo tee "$conf" >/dev/null
+    sudo ssh-keygen -A >/dev/null
     if ! sudo sshd -t; then
         sudo rm -f "$conf"
         echo "The SSH settings failed validation and were not applied" >&2
         exit 1
     fi
 
-    nc -z 127.0.0.1 22 2>/dev/null || log "Turn on Remote Login in System Settings > General > Sharing"
+    nc -z 127.0.0.1 22 2>/dev/null || log "Remote Login is off. Turn it on in System Settings > General > Sharing so other Macs can reach $AGENT_USER over SSH"
 }
 
 setup_admin() {
