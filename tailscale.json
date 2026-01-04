@@ -1,13 +1,11 @@
 {
   "tagOwners": {
-    "tag:laptop": ["autogroup:admin"],
-    "tag:agent-host": ["autogroup:admin"]
+    "tag:mac": ["autogroup:admin"]
   },
   "grants": [
-    { "src": ["tag:laptop"], "dst": ["tag:agent-host"], "ip": ["tcp:22"] }
+    { "src": ["tag:mac"], "dst": ["tag:mac"], "ip": ["*"] }
   ],
   "tests": [
-    { "src": "tag:laptop", "accept": ["tag:agent-host:22"], "deny": ["tag:agent-host:80"] },
-    { "src": "tag:agent-host", "deny": ["tag:laptop:22"] }
+    { "src": "tag:mac", "accept": ["tag:mac:22", "tag:mac:443"] }
   ]
 }
