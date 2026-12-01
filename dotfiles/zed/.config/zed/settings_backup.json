@@ -1,0 +1,48 @@
+// Zed settings, kept close to the Neovim config in dotfiles/nvim.
+{
+  "session": {
+    "trust_all_worktrees": true
+  },
+  "vim_mode": true,
+  "vim": {
+    "use_system_clipboard": "always",
+    "use_smartcase_find": true,
+    "toggle_relative_line_numbers": false
+  },
+  "which_key": { "enabled": true },
+
+  "auto_install_extensions": { "catppuccin": true, "catppuccin-icons": true },
+  "theme": {
+    "mode": "light",
+    "light": "Catppuccin Latte",
+    "dark": "Catppuccin Mocha"
+  },
+  "icon_theme": { "mode": "system", "light": "Catppuccin Latte", "dark": "Catppuccin Mocha" },
+  "buffer_font_family": "JetBrainsMono Nerd Font",
+  "buffer_font_size": 15,
+  "ui_font_size": 15,
+  "terminal": { "font_family": "JetBrainsMono Nerd Font", "font_size": 15 },
+
+  "tab_size": 4,
+  "hard_tabs": false,
+  "soft_wrap": "none",
+  "show_wrap_guides": true,
+  "wrap_guides": [80],
+  "vertical_scroll_margin": 8,
+  "horizontal_scroll_margin": 8,
+  "show_whitespaces": "trailing",
+  "cursor_blink": false,
+  "relative_line_numbers": false,
+  "inlay_hints": { "enabled": true },
+  "diagnostics": { "inline": { "enabled": true } },
+
+  "project_panel": {
+    "dock": "left",
+    "default_width": 280,
+    "auto_reveal_entries": true,
+    "hide_gitignore": false,
+    "indent_guides": { "show": "always" }
+  },
+
+  "telemetry": { "diagnostics": false, "metrics": false }
+}

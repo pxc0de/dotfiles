@@ -17,6 +17,7 @@ brew "rustup"
 cask "font-jetbrains-mono-nerd-font"
 cask "ghostty"
 cask "google-chrome"
+cask "zed"
 
 if (File.read(File.expand_path("~/.config/dotfiles/role")).strip rescue "") != "work"
   tap "stablyai/orca"

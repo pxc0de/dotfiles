@@ -1,0 +1,55 @@
+// Zed key bindings, mirroring the Neovim ones. <leader> is space.
+[
+  {
+    "context": "vim_mode == insert",
+    "bindings": {
+      "j k": "vim::NormalBefore"
+    }
+  },
+  {
+    "context": "Workspace",
+    "bindings": {
+      "ctrl-n": "workspace::ToggleLeftDock",
+      "ctrl-s": "workspace::SaveAll"
+    }
+  },
+  {
+    "context": "VimControl && !menu",
+    "bindings": {
+      "ctrl-n": "workspace::ToggleLeftDock",
+      "ctrl-h": "workspace::ActivatePaneLeft",
+      "ctrl-j": "workspace::ActivatePaneDown",
+      "ctrl-k": "workspace::ActivatePaneUp",
+      "ctrl-l": "workspace::ActivatePaneRight",
+
+      "space e": "pane::RevealInProjectPanel",
+      "space f f": "file_finder::Toggle",
+      "space f g": "pane::DeploySearch",
+      "space f w": "pane::DeploySearch",
+      "space f b": "tab_switcher::Toggle",
+      "space f c": "command_palette::Toggle",
+      "space f s": "outline::Toggle",
+      "space f d": "diagnostics::Deploy",
+      "space g s": "git_panel::ToggleFocus",
+      "space b d": "pane::CloseActiveItem",
+      "space l h": "editor::ToggleInlayHints",
+      "space r c": "zed::OpenSettings",
+      "space q q": "zed::Quit"
+    }
+  },
+  {
+    "context": "vim_mode == visual",
+    "bindings": {
+      "shift-j": "editor::MoveLineDown",
+      "shift-k": "editor::MoveLineUp"
+    }
+  },
+  {
+    "context": "ProjectPanel && not_editing",
+    "bindings": {
+      "space e": "project_panel::ToggleFocus",
+      "ctrl-n": "workspace::ToggleLeftDock",
+      "ctrl-l": "workspace::ActivatePaneRight"
+    }
+  }
+]
