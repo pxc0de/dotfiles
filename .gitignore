@@ -3,3 +3,6 @@ personal/
 dotfiles/ssh/.ssh/*
 !dotfiles/ssh/.ssh/config
 .zcompdump*
+
+# Zed rewrites its prompt library lock file on every run.
+dotfiles/zed/.config/zed/prompts/prompts-library-db.0.mdb/lock.mdb
