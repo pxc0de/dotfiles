@@ -150,6 +150,50 @@ setup_main() {
     create_ssh_key "$HOME/.ssh/mac" "SSH into the headless Mac"
 }
 
+# Homebrew has no tflint formula, so install the release binary. The release
+# checksums catch a corrupt download, not a tampered release.
+install_tflint() {
+    local arch asset base tag tmp
+    case "$(uname -m)" in
+        arm64) arch=arm64 ;;
+        x86_64) arch=amd64 ;;
+        *) echo "tflint: unsupported CPU $(uname -m)" >&2; return 1 ;;
+    esac
+    asset="tflint_darwin_${arch}.zip"
+    base=https://github.com/terraform-linters/tflint/releases/latest/download
+
+    tag="$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/terraform-linters/tflint/releases/latest)" || return 1
+    tag="${tag##*/}"
+    [[ "$tag" == v* ]] || { echo "tflint: could not read the latest release tag from $tag" >&2; return 1; }
+    if [[ "$("$HOME/.local/bin/tflint" --version 2>/dev/null | head -1)" == *" ${tag#v}" ]]; then
+        return 0
+    fi
+
+    tmp="$(mktemp -d)"
+    # The steps are chained with && because set -e does not apply inside a
+    # subshell that is part of an if condition.
+    if ! (
+        set -o pipefail
+        cd "$tmp" &&
+            curl -fsSLO "$base/$asset" &&
+            curl -fsSLO "$base/checksums.txt" &&
+            grep -F "  $asset" checksums.txt | shasum -a 256 -c - &&
+            unzip -q "$asset" tflint &&
+            mkdir -p "$HOME/.local/bin" &&
+            install -m 0755 tflint "$HOME/.local/bin/tflint"
+    ); then
+        rm -rf "$tmp"
+        echo "tflint: install failed" >&2
+        return 1
+    fi
+    rm -rf "$tmp"
+}
+
+setup_work() {
+    log "Installing TFLint"
+    try install_tflint
+}
+
 setup_user() {
     link_dotfiles
 
@@ -170,6 +214,7 @@ setup_brew
 case "$ROLE" in
     main) setup_main ;;
     headless) setup_headless ;;
+    work) setup_work ;;
 esac
 setup_user
 

@@ -1,3 +1,5 @@
+role = (File.read(File.expand_path("~/.config/dotfiles/role")).strip rescue "")
+
 tap "stablyai/orca"
 
 brew "stow"
@@ -15,6 +17,7 @@ brew "node"
 brew "python"
 brew "uv"
 brew "rustup"
+brew "poppler"
 
 cask "font-jetbrains-mono-nerd-font"
 cask "ghostty"
@@ -25,9 +28,17 @@ cask "claude"
 cask "claude-code"
 cask "stablyai/orca/orca"
 
-if (File.read(File.expand_path("~/.config/dotfiles/role")).strip rescue "") != "work"
+if role != "work"
   cask "tailscale-app"
   cask "notion"
   cask "whatsapp"
   cask "nordvpn"
+end
+
+if role == "work"
+  tap "hashicorp/tap"
+
+  brew "hashicorp/tap/terraform"
+  brew "awscli"
+  cask "session-manager-plugin"
 end

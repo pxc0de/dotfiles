@@ -10,7 +10,7 @@ Each Mac has one account, the administrator created in Setup Assistant, and one 
 | `headless` | An iMac or Mac mini | Always-on AI agents | Your account, with an SSH key | Accepts logins from the main Mac |
 | `work` | Your work laptop | Your job | None. You add your work account yourself. | None set up |
 
-`main` and `headless` are personal Macs. They also get the personal apps at the end of the `Brewfile`: Tailscale, Notion, WhatsApp and NordVPN. A `work` Mac gets only the shared tools and apps, which include Claude, Claude Code and Orca.
+`main` and `headless` are personal Macs. They also get the personal apps at the end of the `Brewfile`: Tailscale, Notion, WhatsApp and NordVPN. A `work` Mac gets the shared tools and apps, which include Claude, Claude Code and Orca, plus Terraform, the AWS CLI, the Session Manager plugin and TFLint.
 
 On the personal Macs, agents run as you and have full access to your GitHub account. On the headless Mac, nothing can sign in to the main Mac or reach it over Tailscale, so a misbehaving agent there stays on that Mac. It still reaches the internet as normal.
 
@@ -151,7 +151,7 @@ The setup needs an administrator account, because it installs Homebrew and turns
    curl -fsSL https://raw.githubusercontent.com/pxc0de/dotfiles/main/setup.sh | bash
    ```
 
-   It installs the Xcode Command Line Tools, Homebrew and the shared part of the `Brewfile`, turns on the firewall, links the dotfiles, installs the Rust toolchain and the tmux and Neovim plugins, and applies `macos.sh`. It doesn't:
+   It installs the Xcode Command Line Tools, Homebrew and the shared part of the `Brewfile`, plus the work tools Terraform, the AWS CLI, the Session Manager plugin and TFLint, turns on the firewall, links the dotfiles, installs the Rust toolchain and the tmux and Neovim plugins, and applies `macos.sh`. It doesn't:
 
    - sign in to GitHub or make SSH keys
    - change the SSH server
