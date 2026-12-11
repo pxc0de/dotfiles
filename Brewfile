@@ -1,3 +1,5 @@
+tap "stablyai/orca"
+
 brew "stow"
 brew "neovim"
 brew "tree-sitter-cli"
@@ -19,16 +21,13 @@ cask "ghostty"
 cask "rex-app"
 cask "google-chrome"
 cask "zed"
+cask "claude"
+cask "claude-code"
+cask "stablyai/orca/orca"
 
 if (File.read(File.expand_path("~/.config/dotfiles/role")).strip rescue "") != "work"
-  tap "stablyai/orca"
-
   cask "tailscale-app"
-  cask "claude-code"
-  cask "claude"
-  cask "stablyai/orca/orca"
   cask "notion"
   cask "whatsapp"
   cask "nordvpn"
-  cask "grok-bot"
 end
