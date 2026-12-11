@@ -70,4 +70,45 @@ defaults write com.apple.ActivityMonitor OpenMainWindow -bool true
 defaults write com.apple.ActivityMonitor IconType -int 5
 defaults write com.apple.ActivityMonitor ShowCategory -int 0
 
+# Rex's look has no config file yet: init.lua only takes keybindings. These
+# preference keys are undocumented and may change in a Rex update. Move them to
+# rex.set in init.lua once Rex supports general settings there.
+rex=com.superlogical.rex
+osascript -e 'quit app "Rex"' >/dev/null 2>&1
+defaults write "$rex" Workspace.lightThemeID -string coastal-linen
+defaults write "$rex" Workspace.appearance -string light
+defaults write "$rex" Workspace.terminalFontName -string "JetBrainsMono Nerd Font"
+defaults write "$rex" Workspace.terminalFontPointSize -int 15
+defaults write "$rex" Workspace.terminalCellHeightPercent -int 20
+defaults write "$rex" Workspace.terminalCursorStyle -string bar
+defaults write "$rex" Workspace.terminalCursorBlinkIntervalMilliseconds -int 0
+defaults write "$rex" Workspace.terminalCursorBlinkUsesCustomInterval -bool false
+defaults write "$rex" Workspace.terminalOptionKeyBehavior -string leftActsAsAlt
+defaults write "$rex" Workspace.terminalPaddingX -int 16
+defaults write "$rex" Workspace.terminalPaddingY -int 12
+defaults write "$rex" Workspace.terminalCopyOnSelect -bool false
+defaults write "$rex" rex.developer-mode-enabled -bool true
+defaults write "$rex" Workspace.experiments.isAdvancedAppearanceEnabled -bool true
+defaults write "$rex" Workspace.usesAdvancedCustomization -bool true
+defaults write "$rex" Workspace.windowTransparencyPercent -int 8
+defaults write "$rex" Workspace.toolbarBehavior -string onHover
+defaults write "$rex" Workspace.paneHeaderVisibility -string onHover
+defaults write "$rex" Workspace.showsPaneHeaders -bool false
+defaults write "$rex" Workspace.showsActivePaneBorder -bool true
+defaults write "$rex" Workspace.activePaneBorderColor -string accent
+defaults write "$rex" Workspace.activePaneBorderTransition -string fade
+defaults write "$rex" Workspace.inactivePaneContentOpacity -string 0.85
+defaults write "$rex" Workspace.animationStyle -string snappy
+defaults write "$rex" Workspace.balancesSplitsOnCreation -bool true
+defaults write "$rex" Workspace.terminalPaddingColor -string extend
+defaults write "$rex" Workspace.tintsPanesWithProgramBackground -bool true
+defaults write "$rex" Workspace.terminalImproveTextContrast -bool true
+defaults write "$rex" Workspace.cursorShadersEnabled -bool true
+defaults write "$rex" Workspace.cursorShader -string comet
+defaults write "$rex" Workspace.terminalCopyAnimation -bool true
+defaults write "$rex" Workspace.terminalSelectionRoundedCorners -bool true
+defaults write "$rex" Workspace.terminalSmoothScrolling -bool true
+defaults write "$rex" Workspace.smoothResizeEnabled -bool true
+defaults write "$rex" Workspace.showsKeySequenceHints -bool true
+
 killall Finder Dock SystemUIServer ControlCenter >/dev/null 2>&1

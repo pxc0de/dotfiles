@@ -10,7 +10,7 @@ Each Mac has one account, the administrator created in Setup Assistant, and one 
 | `headless` | An iMac or Mac mini | Always-on AI agents | Your account, with an SSH key | Accepts logins from the main Mac |
 | `work` | Your work laptop | Your job | None. You add your work account yourself. | None set up |
 
-`main` and `headless` are personal Macs. They also get the personal apps at the end of the `Brewfile`: Tailscale, Claude, Claude Code, Orca, T3 Code, Notion, WhatsApp, NordVPN and Grok. A `work` Mac gets only the shared tools and apps.
+`main` and `headless` are personal Macs. They also get the personal apps at the end of the `Brewfile`: Tailscale, Claude, Claude Code, Orca, Notion, WhatsApp, NordVPN and Grok. A `work` Mac gets only the shared tools and apps.
 
 On the personal Macs, agents run as you and have full access to your GitHub account. On the headless Mac, nothing can sign in to the main Mac or reach it over Tailscale, so a misbehaving agent there stays on that Mac. It still reaches the internet as normal.
 
