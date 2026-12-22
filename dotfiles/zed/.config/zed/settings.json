@@ -1,5 +1,7 @@
 // Zed settings, kept close to the Neovim config in dotfiles/nvim.
 {
+  "cli_default_open_behavior": "existing_window",
+  "autosave": "on_focus_change",
   "session": {
     "trust_all_worktrees": true
   },
@@ -13,9 +15,9 @@
 
   "auto_install_extensions": { "catppuccin": true, "catppuccin-icons": true },
   "theme": {
-    "mode": "dark",
-    "light": "Catppuccin Latte",
-    "dark": "Catppuccin Mocha"
+    "mode": "light",
+    "light": "Gruvbox Light",
+    "dark": "Ayu Dark"
   },
   "icon_theme": { "mode": "system", "light": "Catppuccin Latte", "dark": "Catppuccin Mocha" },
   "buffer_font_family": "JetBrainsMono Nerd Font",

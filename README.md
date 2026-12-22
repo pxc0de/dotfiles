@@ -10,7 +10,7 @@ Each Mac has one account, the administrator created in Setup Assistant, and one 
 | `headless` | An iMac or Mac mini | Always-on AI agents | Your account, with an SSH key | Accepts logins from the main Mac |
 | `work` | Your work laptop | Your job | None. You add your work account yourself. | None set up |
 
-`main` and `headless` are personal Macs. They also get the personal apps at the end of the `Brewfile`: Tailscale, Notion, WhatsApp and NordVPN. A `work` Mac gets the shared tools and apps, which include Claude, Claude Code and Orca, plus Terraform, the AWS CLI, the Session Manager plugin and TFLint.
+`main` and `headless` are personal Macs. They also get the personal apps at the end of the `Brewfile`: Tailscale, Notion, WhatsApp and NordVPN. A `work` Mac gets the shared tools and apps, which include Claude and Claude Code, plus the [work tools](#work-tools).
 
 On the personal Macs, agents run as you and have full access to your GitHub account. On the headless Mac, nothing can sign in to the main Mac or reach it over Tailscale, so a misbehaving agent there stays on that Mac. It still reaches the internet as normal.
 
@@ -151,7 +151,7 @@ The setup needs an administrator account, because it installs Homebrew and turns
    curl -fsSL https://raw.githubusercontent.com/pxc0de/dotfiles/main/setup.sh | bash
    ```
 
-   It installs the Xcode Command Line Tools, Homebrew and the shared part of the `Brewfile`, plus the work tools Terraform, the AWS CLI, the Session Manager plugin and TFLint, turns on the firewall, links the dotfiles, installs the Rust toolchain and the tmux and Neovim plugins, and applies `macos.sh`. It doesn't:
+   It installs the Xcode Command Line Tools, Homebrew and the shared part of the `Brewfile`, plus the [work tools](#work-tools), turns on the firewall, links the dotfiles, installs the Rust toolchain and the tmux and Neovim plugins, and applies `macos.sh`. It doesn't:
 
    - sign in to GitHub or make SSH keys
    - change the SSH server
@@ -171,6 +171,23 @@ The setup needs an administrator account, because it installs Homebrew and turns
 
    `git config --global` writes to `~/.gitconfig`, which isn't in this repo.
 4. Restart the Mac, then run the [checks for every Mac](#checks-for-every-mac). `sudo fdesetup list` may also list accounts your IT team manages, and its device management may turn the firewall off again.
+
+#### Work tools
+
+| Tool | Source | Notes |
+|---|---|---|
+| Terraform, AWS CLI, Session Manager plugin | `Brewfile` | |
+| TFLint | `setup.sh` | Latest release binary in `~/.local/bin`, checked against the release checksums. |
+| Colima, Docker CLI, docker-buildx | `Brewfile` | Docker without Docker Desktop. Start with `colima start`. The VM lives in `~/.colima`. |
+| Bun 1.5.0 | `Brewfile` | Pinned to the version eggroll-api's Console names. |
+| HTTPie, Bruno, DB Browser for SQLite | `Brewfile` | For exploring eggroll-api's API and SQLite ledger. |
+| Python 3.14 | `setup.sh` | `uv python install 3.14`, which eggroll-api pins. |
+| Amp CLI and desktop | `setup.sh`, `Brewfile` | The CLI uses Amp's own installer in `~/.amp/bin`. Run `amp login`. Settings are in `dotfiles/amp`. |
+| Pi CLI | `setup.sh` | Pi's own installer in `~/.pi/agent`, updated with `pi update`. Run `/login` inside `pi`. |
+| Antigravity CLI (`agy`) and Gemini | `setup.sh`, `Brewfile` | |
+| Notion | `Brewfile` | |
+
+The company's device management installs Jamf Protect. Leave it alone.
 
 Settings you add on a work Mac go in files outside this repo: `~/.zshrc.local`, `~/.gitconfig` and `~/.ssh/config`. Keep work registries and tokens out of `~/.npmrc`: it links into this repo, so `npm login` and `npm config set` write into the repo. Put them in each project's `.npmrc` instead. Install scripts are off; if a work project needs them, run `npm install --ignore-scripts=false` there.
 
