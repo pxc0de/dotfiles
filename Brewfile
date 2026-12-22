@@ -1,7 +1,5 @@
 role = (File.read(File.expand_path("~/.config/dotfiles/role")).strip rescue "")
 
-tap "stablyai/orca"
-
 brew "stow"
 brew "neovim"
 brew "tree-sitter-cli"
@@ -26,7 +24,6 @@ cask "google-chrome"
 cask "zed"
 cask "claude"
 cask "claude-code"
-cask "stablyai/orca/orca"
 
 if role != "work"
   cask "tailscale-app"
@@ -37,8 +34,28 @@ end
 
 if role == "work"
   tap "hashicorp/tap"
+  tap "oven-sh/bun"
 
+  # Cloud and infrastructure
   brew "hashicorp/tap/terraform"
   brew "awscli"
   cask "session-manager-plugin"
+
+  # Containers: Colima runs the Docker VM, so there is no Docker Desktop
+  brew "colima"
+  brew "docker"
+  brew "docker-buildx"
+
+  # Runtimes and API tools. Bun stays on the version eggroll-api's Console pins
+  brew "oven-sh/bun/bun@1.5.0"
+  brew "httpie"
+  cask "bruno"
+  cask "db-browser-for-sqlite"
+
+  # AI tools
+  cask "amp-app"
+  cask "gemini"
+
+  # Apps
+  cask "notion"
 end

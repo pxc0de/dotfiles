@@ -189,9 +189,37 @@ install_tflint() {
     rm -rf "$tmp"
 }
 
+# The Amp, Pi and Antigravity CLIs ship their own installers and updaters.
+install_amp() {
+    [[ -x "$HOME/.amp/bin/amp" ]] && return 0
+    curl -fsSL https://ampcode.com/install.sh | bash
+}
+
+install_pi() {
+    if [[ -x "$HOME/.pi/agent/bin/pi" ]]; then
+        "$HOME/.pi/agent/bin/pi" update
+        return
+    fi
+    curl -fsSL https://pi.dev/install.sh | sh
+}
+
+install_agy() {
+    [[ -x "$HOME/.local/bin/agy" ]] && return 0
+    curl -fsSL https://antigravity.google/cli/install.sh | bash
+}
+
 setup_work() {
     log "Installing TFLint"
     try install_tflint
+
+    log "Installing the Amp, Pi and Antigravity CLIs"
+    try install_amp
+    try install_pi
+    try install_agy
+
+    # eggroll-api pins Python 3.14 in .python-version
+    log "Installing Python 3.14 with uv"
+    try uv python install 3.14
 }
 
 setup_user() {
