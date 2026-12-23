@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Keeps AGENTS.md and CLAUDE.md linked in every folder, so every agent reads
+# the same instructions. Where a folder has one of them as a file, the other
+# becomes a link to it. Reference clones in ~/code/work/refs/ are skipped.
+#
+# Usage: agents-link [--check] [folder...]
+#   --check   report only, and exit 1 if anything needs fixing
+#   folder    where to look. Defaults to ~/code.
+
+set -euo pipefail
+
+check=false
+if [[ "${1:-}" == --check ]]; then
+    check=true
+    shift
+fi
+(($# > 0)) || set -- "$HOME/code"
+
+changed=0
+problems=0
+
+say() { printf '%s\n' "$*"; }
+problem() {
+    printf '\033[0;31mproblem:\033[0m %s\n' "$*" >&2
+    problems=$((problems + 1))
+}
+
+# Makes $dir/$link a link to $target, which sits in the same folder.
+link() {
+    local dir="$1" link="$2" target="$3"
+    changed=$((changed + 1))
+    if $check; then
+        say "would link $dir/$link -> $target"
+    else
+        ln -sfn "$target" "$dir/$link"
+        say "linked $dir/$link -> $target"
+    fi
+}
+
+fix_folder() {
+    local dir="$1" a="$1/AGENTS.md" c="$1/CLAUDE.md"
+
+    for f in "$a" "$c"; do
+        if [[ -L "$f" && ! -e "$f" ]]; then
+            problem "$f is a broken link to $(readlink "$f")"
+            return
+        fi
+    done
+
+    if [[ -f "$c" && ! -L "$c" ]]; then
+        if [[ ! -e "$a" && ! -L "$a" ]]; then
+            link "$dir" AGENTS.md CLAUDE.md
+        elif [[ -L "$a" ]]; then
+            [[ "$a" -ef "$c" ]] || problem "$a links to $(readlink "$a"), not CLAUDE.md"
+        elif cmp -s "$a" "$c"; then
+            link "$dir" AGENTS.md CLAUDE.md
+        else
+            problem "$dir has a different AGENTS.md and CLAUDE.md. Merge them into CLAUDE.md, delete AGENTS.md, then rerun."
+        fi
+    elif [[ -f "$a" && ! -L "$a" ]]; then
+        if [[ ! -e "$c" && ! -L "$c" ]]; then
+            link "$dir" CLAUDE.md AGENTS.md
+        elif [[ -L "$c" ]]; then
+            [[ "$c" -ef "$a" ]] || problem "$c links to $(readlink "$c"), not AGENTS.md"
+        fi
+    elif [[ -L "$c" && ! -e "$a" && ! -L "$a" ]]; then
+        link "$dir" AGENTS.md CLAUDE.md # CLAUDE.md links to a shared file elsewhere
+    elif [[ -L "$a" && ! -e "$c" && ! -L "$c" ]]; then
+        link "$dir" CLAUDE.md AGENTS.md
+    elif [[ "$a" -ef "$c" ]]; then
+        : # both are links to the same file
+    else
+        problem "$dir has AGENTS.md and CLAUDE.md as links to different files"
+    fi
+}
+
+for root in "$@"; do
+    [[ -d "$root" ]] || { problem "$root is not a folder"; continue; }
+    while IFS= read -r dir; do
+        fix_folder "$dir"
+    done < <(find "$root" \
+        \( -name node_modules -o -name .git -o -name .venv -o -path "$HOME/code/work/refs" \) -prune -o \
+        \( -name AGENTS.md -o -name CLAUDE.md \) -print 2>/dev/null |
+        sed 's|/[^/]*$||' | sort -u)
+done
+
+if ((changed == 0 && problems == 0)); then
+    say "AGENTS.md and CLAUDE.md are linked everywhere."
+fi
+((problems == 0)) || exit 1
+if $check && ((changed > 0)); then exit 1; fi

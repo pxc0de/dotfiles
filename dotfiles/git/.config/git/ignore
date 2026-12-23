@@ -1,1 +1,22 @@
-**/.claude/settings.local.json
+# Agent instruction files
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+CLAUDE.local.md
+MEMORY.local.md
+.cursorrules
+.windsurfrules
+.github/copilot-instructions.md
+
+# Agent skills and settings
+SKILL.md
+skills-lock.json
+.agents/
+.claude/
+.cursor/
+.codex/
+.gemini/
+.amp/
+.pi/
+.opencode/
+.windsurf/

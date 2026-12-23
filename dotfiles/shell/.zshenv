@@ -3,6 +3,9 @@ for prefix in /opt/homebrew /usr/local; do
 done
 typeset -U path
 path+=(~/.local/bin ~/.cargo/bin ~/go/bin)
+# Guards that stand in front of real tools, such as terraform. They come first
+# so every shell, script and agent started from here goes through them.
+path=(~/.local/guard $path)
 
 # One shared copy of each Terraform provider instead of one per folder.
 # Terraform ignores the cache unless the folder already exists.

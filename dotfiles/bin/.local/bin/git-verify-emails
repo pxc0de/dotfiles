@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# git verify-emails: checks that GitHub has verified every email git commits
+# with. Commits with an unverified email don't link to the GitHub account.
+#
+# Reads the personal email from ~/.config/git/config and, on a work Mac, the
+# work email from ~/.config/git/work.
+
+set -euo pipefail
+
+emails=()
+for file in "$HOME/.config/git/config" "$HOME/.config/git/work"; do
+    [[ -f "$file" ]] || continue
+    email="$(git config --file "$file" user.email || true)"
+    if [[ -n "$email" ]]; then emails+=("$email"); fi
+done
+((${#emails[@]} > 0)) || { echo "No commit email found in ~/.config/git/." >&2; exit 1; }
+
+if ! verified="$(gh api user/emails --jq '.[] | select(.verified) | .email' 2>/dev/null)"; then
+    echo "gh can't read your GitHub emails. Give it the user scope, then rerun:" >&2
+    echo "  gh auth refresh -h github.com -s user" >&2
+    exit 1
+fi
+
+missing=0
+for email in "${emails[@]}"; do
+    if grep -qixF -- "$email" <<<"$verified"; then
+        echo "verified:     $email"
+    else
+        echo "not verified: $email. Add and verify it at https://github.com/settings/emails"
+        missing=1
+    fi
+done
+exit "$missing"

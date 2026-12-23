@@ -151,25 +151,17 @@ The setup needs an administrator account, because it installs Homebrew and turns
    curl -fsSL https://raw.githubusercontent.com/pxc0de/dotfiles/main/setup.sh | bash
    ```
 
-   It installs the Xcode Command Line Tools, Homebrew and the shared part of the `Brewfile`, plus the [work tools](#work-tools), turns on the firewall, links the dotfiles, installs the Rust toolchain and the tmux and Neovim plugins, and applies `macos.sh`. It doesn't:
+   It asks once for the name, email and GitHub org for work commits, and saves them in `~/.config/git/work`, outside this public repo. It installs the Xcode Command Line Tools, Homebrew and the shared part of the `Brewfile`, plus the [work tools](#work-tools), turns on the firewall, links the dotfiles, installs the Rust toolchain and the tmux and Neovim plugins, and applies `macos.sh`. It doesn't:
 
    - sign in to GitHub or make SSH keys
    - change the SSH server
-   - link the `git` and `ssh` dotfiles, which hold your personal email and keys
+   - link the `ssh` dotfiles, which hold your personal keys
    - install Tailscale or the other personal apps
 
    Skip [Tailscale](#3-tailscale) and [SSH](#4-ssh-from-the-main-mac-to-the-headless-mac) on a work Mac, and don't add it to your tailnet.
 
    Its copy of this repo stays read-only over HTTPS. Edit this repo from a personal Mac.
-3. Set up your work account yourself, for example:
-
-   ```bash
-   git config --global user.name "<name>"
-   git config --global user.email "<work-email>"
-   gh auth login
-   ```
-
-   `git config --global` writes to `~/.gitconfig`, which isn't in this repo.
+3. Sign in to GitHub yourself with `gh auth login`. [Git](#git) picks the commit identity by folder, so don't run `git config --global user.name` or `user.email`: with no `~/.gitconfig`, `--global` writes into this repo's `dotfiles/git/.config/git/config`.
 4. Restart the Mac, then run the [checks for every Mac](#checks-for-every-mac). `sudo fdesetup list` may also list accounts your IT team manages, and its device management may turn the firewall off again.
 
 #### Work tools
@@ -188,7 +180,7 @@ The setup needs an administrator account, because it installs Homebrew and turns
 
 The company's device management installs Jamf Protect. Leave it alone.
 
-Settings you add on a work Mac go in files outside this repo: `~/.zshrc.local`, `~/.gitconfig` and `~/.ssh/config`. Keep work registries and tokens out of `~/.npmrc`: it links into this repo, so `npm login` and `npm config set` write into the repo. Put them in each project's `.npmrc` instead. Install scripts are off; if a work project needs them, run `npm install --ignore-scripts=false` there.
+Settings you add on a work Mac go in files outside this repo: `~/.zshrc.local`, `~/.config/git/work` and `~/.ssh/config`. Don't create `~/.gitconfig`: git reads it last, so an identity or hook setting in it overrides this repo's, and the setup warns if it finds one. Keep work registries and tokens out of `~/.npmrc`: it links into this repo, so `npm login` and `npm config set` write into the repo. Put them in each project's `.npmrc` instead. Install scripts are off; if a work project needs them, run `npm install --ignore-scripts=false` there.
 
 ### Checks for every Mac
 
@@ -202,6 +194,12 @@ In Ghostty:
 | `brew bundle check --file ~/dotfiles/Brewfile` | `The Brewfile's dependencies are satisfied.` |
 | `sudo fdesetup list` | Your account |
 | `/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate` | `Firewall is enabled` |
+| `git -C ~/dotfiles whoami` | Your personal name and email, from `~/.config/git/config` |
+| `git verify-emails` | Every commit email marked `verified` |
+| `which terraform` | `~/.local/guard/terraform` |
+| `agents-link --check` | `AGENTS.md and CLAUDE.md are linked everywhere.` |
+
+On a work Mac, `git -C ~/code/work/<repo> whoami` shows the work name and email, from `~/.config/git/work`.
 
 ## Daily use
 
@@ -226,6 +224,36 @@ The firewall blocks other devices from reaching servers you run, such as `npm ru
 /Applications/Tailscale.app/Contents/MacOS/Tailscale serve reset       # stop sharing
 ```
 
+## Git
+
+The `git` package links `~/.config/git/`: the config, the global ignore file and the hooks. Every Mac links it.
+
+**Identity by folder.** Commits use your personal identity, except in repos whose git folder is under `~/code/work/`. Those include `~/.config/git/work`, which the setup writes on a work Mac. Two aliases help:
+
+- `git whoami` shows the name and email this repo commits with, and which file they came from.
+- `git fix-author` resets the last commit's author to the current identity.
+
+`git verify-emails` checks that GitHub has verified every commit email, so commits link to your account. It needs `gh auth refresh -h github.com -s user` once.
+
+**Global ignore.** Agent instruction files (`CLAUDE.md`, `AGENTS.md` and others), skills (`SKILL.md`, `skills-lock.json`) and agent folders (`.claude/`, `.agents/` and others) never get added to a repo. Files a repo already tracks stay tracked.
+
+**Hooks.** `core.hooksPath` points every repo at `~/.config/git/hooks/`. After its own checks, each hook runs the repo's hook of the same name from `.git/hooks/`, if there is one.
+
+| Hook | Refuses |
+|---|---|
+| `pre-commit` | Committing in a reference clone under `~/code/work/refs/`. A repo-specific `user.name` or `user.email`, or an author or committer that doesn't match the folder's identity. A work-org repo outside `~/code/work/`, or another owner's repo inside it. Committing on `main` or `master` in a work repo. Staged `.env` files (templates such as `.env.example` are fine), model weights, datasets, build output, Terraform state and `.tfvars`, files over 5 MB, and anything `gitleaks` flags as a secret. |
+| `commit-msg` | `Co-Authored-By`, `Assisted-by` and `Amp-Thread` trailers, "Generated with" or "Generated by" lines, the 🤖 emoji, and links to agent threads. |
+| `pre-push` | Pushing to `main` or `master` in a work repo. Force-pushes: any branch in a work repo, and `main` or `master` anywhere else. |
+
+The work org comes from `work.org` in `~/.config/git/work`. Never skip the hooks with `--no-verify`. If one blocks something it shouldn't, fix the hook here.
+
+## Commands and guards
+
+The `bin` package links commands into `~/.local/bin` and guards into `~/.local/guard`.
+
+- `agents-link [--check] [folder...]` keeps `AGENTS.md` and `CLAUDE.md` linked in every folder under `~/code`, or the folders you name. Where only one is a file, the other becomes a link to it. Identical files become a link. Different files, and broken links, are reported for you to merge by hand. `--check` only reports. It skips `node_modules` and the reference clones in `~/code/work/refs/`.
+- `~/.local/guard/terraform` stands in front of Terraform. `.zshenv` and `.zshrc` put `~/.local/guard` first on the `PATH`, so shells, scripts and agents started from them all go through it. Under `~/code/work/`, it refuses `apply`, `destroy`, `import`, `taint`, `untaint`, `force-unlock`, `state rm`/`mv`/`push`/`replace-provider` and `workspace new`/`delete`, because only CI applies Terraform there. `plan` and other read-only commands run as normal. In a folder named `bootstrap`, it asks you to type `<command> bootstrap` first, and it refuses agents and scripts, which have no terminal. Outside `~/code/work/`, Terraform runs untouched.
+
 ## Updates
 
 Run the setup again on each Mac:
@@ -249,7 +277,7 @@ brew bundle cleanup --file ~/dotfiles/Brewfile --force  # removes it
 
 ## Forking
 
-Change `REPO_URL` in `setup.sh`, the `curl` URLs here, your name and email in `dotfiles/git/.config/git/config`, and the `Brewfile`.
+Change `REPO_URL` in `setup.sh`, the `curl` URLs here, your name and email in `dotfiles/git/.config/git/config`, and the `Brewfile`. The work identity isn't in the repo: the setup asks for it on a work Mac.
 
 ## Layout
 
@@ -259,10 +287,10 @@ Change `REPO_URL` in `setup.sh`, the `curl` URLs here, your name and email in `d
 | `setup.sh` | The whole setup, for any role. |
 | `macos.sh` | System settings, including a private home folder. |
 | `tailscale.json` | Tailscale policy letting the main Mac reach the headless Mac, with tests. |
-| `dotfiles/` | One [GNU Stow](https://www.gnu.org/software/stow/) package per program. |
+| `dotfiles/` | One [GNU Stow](https://www.gnu.org/software/stow/) package per program, plus `bin` for the [commands and guards](#commands-and-guards). |
 
 `dotfiles/npm/.npmrc` turns off npm install scripts. Allow them for one install with `npm install --ignore-scripts=false`.
 
-To try a tool without adding it to the `Brewfile`, install it in your home folder: `uv tool install`, `cargo install`, `go install`, `npm install -g` or a binary in `~/.local/bin`, which come after Homebrew on the `PATH`, and apps in `~/Applications`. Add keepers to the `Brewfile`.
+To try a tool without adding it to the `Brewfile`, install it in your home folder: `uv tool install`, `cargo install`, `go install`, `npm install -g` or a binary in `~/.local/bin`, which come after Homebrew on the `PATH` (only `~/.local/guard` comes before it), and apps in `~/Applications`. Add keepers to the `Brewfile`.
 
 Per-Mac settings, such as private aliases, go in `~/.zshrc.local`, which isn't in the repo.

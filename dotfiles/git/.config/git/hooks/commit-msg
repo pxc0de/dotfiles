@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Commits are by their author alone: no co-author trailers, and no lines that
+# say a tool or agent generated them.
+
+HOOK=commit-msg
+source "$(dirname "$0")/_lib.sh"
+
+readonly MESSAGE_FILE="$1"
+# Matched against "<line number>: <line>".
+readonly BANNED='^[0-9]+: [[:space:]]*(co-authored-by|assisted-by|amp-thread(-id)?):|generated (with|by)|🤖|ampcode\.com/threads|claude\.ai/code'
+
+# Skip comment lines, and everything below the scissors line that
+# `git commit --verbose` adds.
+matches="$(awk '/^# -+ >8 -+$/ { exit } !/^#/ { print NR ": " $0 }' "$MESSAGE_FILE" |
+    grep -i -E -- "$BANNED" || true)"
+if [[ -n "$matches" ]]; then
+    lines=()
+    while IFS= read -r line; do lines+=("line $line"); done <<<"$matches"
+    fail "the commit message credits a co-author or a generator. Remove these lines:" "${lines[@]}"
+fi
+
+run_repo_hook "" "$@"

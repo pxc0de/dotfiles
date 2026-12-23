@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Stands in front of Terraform. ~/.zshenv puts this folder first on PATH, so
+# shells, scripts and agents started from them all go through it.
+#
+# Under ~/code/work/, only CI applies Terraform. Locally, plan and other
+# read-only commands run as normal, and commands that change state or
+# infrastructure are refused. The one exception is a bootstrap stack, which
+# Pushpraj applies himself, from a terminal, after typing a confirmation.
+
+set -euo pipefail
+
+readonly WORK_ROOT="$HOME/code/work"
+readonly SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+refuse() {
+    printf '\033[0;31mterraform guard:\033[0m %s\n' "$1" >&2
+    shift
+    local line
+    for line in "$@"; do printf '  %s\n' "$line" >&2; done
+    exit 1
+}
+
+# The real terraform: the first one on PATH that isn't this script.
+real=""
+IFS=: read -r -a path_dirs <<<"$PATH"
+for dir in "${path_dirs[@]}"; do
+    [[ -n "$dir" && "$dir" != "$SELF_DIR" && -x "$dir/terraform" ]] || continue
+    [[ "$dir/terraform" -ef "${BASH_SOURCE[0]}" ]] && continue
+    real="$dir/terraform"
+    break
+done
+[[ -n "$real" ]] || refuse "no terraform found on PATH besides this guard."
+
+# The subcommand and its first argument come after any global options, such
+# as -chdir=DIR.
+chdir="" sub="" sub2=""
+for arg in "$@"; do
+    if [[ -z "$sub" ]]; then
+        case "$arg" in
+            -chdir=*) chdir="${arg#-chdir=}" ;;
+            -*) ;;
+            *) sub="$arg" ;;
+        esac
+    elif [[ "$arg" != -* ]]; then
+        sub2="$arg"
+        break
+    fi
+done
+
+changes_state=false
+case "$sub" in
+    apply | destroy | import | taint | untaint | force-unlock) changes_state=true ;;
+    state) if [[ "$sub2" =~ ^(rm|mv|push|replace-provider)$ ]]; then changes_state=true; fi ;;
+    workspace) if [[ "$sub2" =~ ^(new|delete)$ ]]; then changes_state=true; fi ;;
+esac
+
+target="$PWD"
+if [[ -n "$chdir" ]]; then
+    if [[ "$chdir" == /* ]]; then target="$chdir"; else target="$PWD/$chdir"; fi
+fi
+target="$(cd "$target" 2>/dev/null && pwd -P || printf '%s' "$target")"
+
+if $changes_state && [[ "$target/" == "$WORK_ROOT/"* ]]; then
+    if [[ "/$target/" == */bootstrap/* ]]; then
+        [[ -t 0 && -r /dev/tty ]] || refuse "the bootstrap stack is applied only by Pushpraj, from a terminal." \
+            "Agents and scripts never run terraform $sub on it."
+        printf 'This runs "terraform %s" on the bootstrap stack in %s.\n' "$sub" "$target" >/dev/tty
+        printf 'Type "%s bootstrap" to go ahead: ' "$sub" >/dev/tty
+        read -r answer </dev/tty
+        [[ "$answer" == "$sub bootstrap" ]] || refuse "not confirmed, so nothing ran."
+    else
+        refuse "only CI runs terraform $sub in work repos. Locally, run terraform plan at most." \
+            "Push a branch and let CI apply it after the pull request merges."
+    fi
+fi
+
+exec "$real" "$@"

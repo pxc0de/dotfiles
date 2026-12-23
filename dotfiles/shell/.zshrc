@@ -1,4 +1,6 @@
-path=($HOMEBREW_PREFIX/opt/python/libexec/bin $HOMEBREW_PREFIX/opt/rustup/bin $HOMEBREW_PREFIX/bin $HOMEBREW_PREFIX/sbin $path)
+# macOS's /etc/zprofile moves system folders first in login shells, so put
+# the guards (see .zshenv) and Homebrew back in front.
+path=(~/.local/guard $HOMEBREW_PREFIX/opt/python/libexec/bin $HOMEBREW_PREFIX/opt/rustup/bin $HOMEBREW_PREFIX/bin $HOMEBREW_PREFIX/sbin $path)
 
 export CLICOLOR=1
 

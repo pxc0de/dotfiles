@@ -3,3 +3,15 @@
     email = github@pushpraj.dev
 [init]
     defaultBranch = main
+[core]
+    # Global hooks: identity, branch, secret and commit-message checks.
+    # They run each repo's own hook of the same name afterwards.
+    hooksPath = ~/.config/git/hooks
+[alias]
+    whoami = !git config --show-origin user.name && git config --show-origin user.email
+    fix-author = commit --amend --reset-author --no-edit
+
+# Work identity for every repo under ~/code/work/. setup.sh writes the file
+# on a work Mac, so the work name, email and org stay out of this public repo.
+[includeIf "gitdir:~/code/work/"]
+    path = ~/.config/git/work

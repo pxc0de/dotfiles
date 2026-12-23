@@ -113,10 +113,12 @@ setup_github_ssh() {
 link_dotfiles() {
     local dir rel target
     log "Linking dotfiles"
-    mkdir -p "$HOME/.config"
+    # Folders that tools write their own files into. Created first so stow
+    # links the files inside them, not the whole folder into this repo.
+    mkdir -p "$HOME/.config/git" "$HOME/.config/amp" "$HOME/.local/bin"
     mkdir -p -m 700 "$HOME/.ssh"
     for dir in "$REPO"/dotfiles/*/; do
-        [[ "$ROLE" == work ]] && [[ "$dir" == */git/ || "$dir" == */ssh/ ]] && continue
+        [[ "$ROLE" == work ]] && [[ "$dir" == */ssh/ ]] && continue
         while IFS= read -r rel; do
             target="$HOME/$rel"
             if [[ -e "$target" || -L "$target" ]] && [[ "$(realpath "$target" 2>/dev/null)" != "$(realpath "$dir$rel")" ]]; then
@@ -208,7 +210,25 @@ install_agy() {
     curl -fsSL https://antigravity.google/cli/install.sh | bash
 }
 
+# The work identity and GitHub org stay on the Mac, out of this public repo.
+# The git config includes the file for repos under ~/code/work/, and the git
+# hooks read it.
+setup_work_identity() {
+    local file="$HOME/.config/git/work" name="" email="" org=""
+    [[ -f "$file" ]] && return 0
+    log "Setting the git identity for repos under ~/code/work/"
+    until [[ -n "$name" ]]; do read -r -p "Name for work commits: " name; done
+    until [[ "$email" == *@* ]]; do read -r -p "Email for work commits: " email; done
+    until [[ -n "$org" ]]; do read -r -p "Work GitHub org: " org; done
+    mkdir -p "$(dirname "$file")"
+    git config --file "$file" user.name "$name"
+    git config --file "$file" user.email "$email"
+    git config --file "$file" work.org "$org"
+}
+
 setup_work() {
+    setup_work_identity
+
     log "Installing TFLint"
     try install_tflint
 
@@ -222,8 +242,19 @@ setup_work() {
     try uv python install 3.14
 }
 
+# git reads ~/.gitconfig after ~/.config/git/config, so an identity or hook
+# setting there would quietly override the linked one.
+check_legacy_gitconfig() {
+    local file="$HOME/.gitconfig"
+    [[ -f "$file" ]] || return 0
+    if git config --file "$file" --get-regexp '^(user\.|core\.hookspath|includeif\.)' >/dev/null; then
+        printf '\033[1;33mwarning:\033[0m %s sets user, core.hooksPath or includeIf, which override ~/.config/git/config. Move them out of it.\n' "$file" >&2
+    fi
+}
+
 setup_user() {
     link_dotfiles
+    check_legacy_gitconfig
 
     log "Installing and updating the Rust toolchain"
     try "$HOMEBREW_PREFIX/opt/rustup/bin/rustup" default stable

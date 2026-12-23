@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Checks every commit before git writes it:
+#   1. no commits inside reference clones (~/code/work/refs/)
+#   2. no repo-specific identity, and the identity matches the folder
+#   3. the repo is in the folder its GitHub owner belongs in
+#   4. work repos never commit on main
+#   5. no secrets, .env files, model weights, datasets, build output or big files
+
+HOOK=pre-commit
+source "$(dirname "$0")/_lib.sh"
+
+readonly MAX_BYTES=$((5 * 1024 * 1024))
+
+# Secrets and local settings, model weights and tensors, datasets, build
+# output and Terraform state. Templates such as .env.example are allowed.
+readonly BLOCKED='(^|/)\.env($|\.)|\.(safetensors|pt|pth|ckpt|gguf|onnx|h5|pkl|pickle|npy|npz|parquet|arrow|tfrecord|pyc)$|(^|/)(node_modules|__pycache__|\.venv|dist)/|(^|/)terraform\.tfstate|\.tfvars$'
+readonly ALLOWED='\.(example|sample|template)$'
+
+# 1. Reference clones are for reading only.
+if is_ref_clone; then
+    fail "this is a reference clone under ~/code/work/refs/. Never edit or commit in it."
+fi
+
+# 2. Identity. A repo-specific identity overrides the folder rule.
+for key in user.name user.email; do
+    if value="$(git config --local --get "$key")"; then
+        fail "this repo sets its own $key ($value)." \
+            "Remove it with: git config --local --unset $key" \
+            "The identity comes from the folder, through ~/.config/git/config."
+    fi
+done
+
+if is_work; then
+    [[ -f "$WORK_FILE" ]] || fail "~/.config/git/work is missing, so this work repo has no work identity." \
+        "Run ~/dotfiles/setup.sh and choose the work role."
+    want_name="$(work_value user.name)"
+    want_email="$(work_value user.email)"
+else
+    want_name="$(main_value user.name)"
+    want_email="$(main_value user.email)"
+fi
+[[ -n "$want_name" && -n "$want_email" ]] || fail "could not read the expected identity for this folder."
+for who in AUTHOR COMMITTER; do
+    ident="$(git var "GIT_${who}_IDENT")"
+    ident="${ident% * *}" # drop the timestamp and time zone
+    if [[ "$ident" != "$want_name <$want_email>" ]]; then
+        fail "the commit $(tr '[:upper:]' '[:lower:]' <<<"$who") is '$ident', but this folder commits as '$want_name <$want_email>'." \
+            "Check GIT_${who}_NAME and GIT_${who}_EMAIL in the environment, and run: git whoami"
+    fi
+done
+
+# 3. The folder matches the GitHub owner.
+org="$(work_value work.org | tr '[:upper:]' '[:lower:]')"
+owner="$(origin_owner)"
+if [[ -n "$org" && -n "$owner" ]]; then
+    if [[ "$owner" == "$org" ]] && ! is_work; then
+        fail "this $org repo is outside ~/code/work/, so it would commit with the wrong identity." \
+            "Move it into ~/code/work/."
+    fi
+    if [[ "$owner" != "$org" ]] && is_work; then
+        fail "this repo belongs to $owner, but ~/code/work/ only holds $org repos." \
+            "Move it to ~/code/personal/, or to ~/code/work/refs/ if it is a reference clone."
+    fi
+fi
+
+# 4. Work changes reach main through a pull request.
+if is_work; then
+    branch="$(git symbolic-ref --short -q HEAD || true)"
+    if is_main_branch "$branch"; then
+        fail "work repos never commit on $branch. Create a branch first: git switch -c <name>"
+    fi
+fi
+
+# 5. Staged files.
+problems=()
+while IFS= read -r -d '' path; do
+    if [[ "$path" =~ $BLOCKED && ! "$path" =~ $ALLOWED ]]; then
+        problems+=("$path: secrets, model weights, datasets and build output never get committed")
+        continue
+    fi
+    size="$(git cat-file -s ":$path")"
+    if ((size > MAX_BYTES)); then
+        problems+=("$path: $((size / 1024 / 1024)) MB is over the 5 MB limit")
+    fi
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+((${#problems[@]} == 0)) || fail "these staged files are not allowed:" "${problems[@]}" \
+    "Unstage them with: git restore --staged <file>"
+
+command -v gitleaks >/dev/null || fail "gitleaks is not installed, so staged changes cannot be scanned for secrets." \
+    "Install it with: brew install gitleaks"
+if ! gitleaks git --pre-commit --staged --redact --no-banner --log-level error; then
+    fail "gitleaks found what looks like a secret in the staged changes (shown above, redacted)." \
+        "Remove it, and rotate it if it was real."
+fi
+
+run_repo_hook "" "$@"
