@@ -174,7 +174,7 @@ The setup needs an administrator account, because it installs Homebrew and turns
 | Bun 1.5.0 | `Brewfile` | Pinned to the version eggroll-api's Console names. |
 | HTTPie, Bruno, DB Browser for SQLite | `Brewfile` | For exploring eggroll-api's API and SQLite ledger. |
 | Python 3.14 | `setup.sh` | `uv python install 3.14`, which eggroll-api pins. |
-| Amp CLI and desktop | `setup.sh`, `Brewfile` | The CLI uses Amp's own installer in `~/.amp/bin`. Run `amp login`. Settings are in `dotfiles/amp`. |
+| Amp CLI and desktop | `setup.sh`, `Brewfile` | The CLI uses Amp's own installer in `~/.amp/bin`. Run `amp login`. The setup copies `templates/amp-settings.json` once, and the settings stay on the Mac. |
 | Pi CLI | `setup.sh` | Pi's own installer in `~/.pi/agent`, updated with `pi update`. Run `/login` inside `pi`. |
 | Antigravity CLI (`agy`) and Gemini | `setup.sh`, `Brewfile` | |
 
@@ -198,6 +198,7 @@ In Ghostty:
 | `git verify-emails` | Every commit email marked `verified` |
 | `which terraform` | `~/.local/guard/terraform` |
 | `agents-link --check` | `AGENTS.md and CLAUDE.md are linked everywhere.` |
+| `agents-sync --check ~` | `Agent setup is in order.` |
 
 On a work Mac, `git -C ~/code/work/<repo> whoami` shows the work name and email, from `~/.config/git/work`.
 
@@ -237,6 +238,8 @@ The `git` package links `~/.config/git/`: the config, the global ignore file and
 
 **Global ignore.** Agent instruction files (`CLAUDE.md`, `AGENTS.md` and others), skills (`SKILL.md`, `skills-lock.json`) and agent folders (`.claude/`, `.agents/` and others) never get added to a repo. Files a repo already tracks stay tracked.
 
+The one exception is `agents/` in this repo, which its `.gitignore` tracks.
+
 **Hooks.** `core.hooksPath` points every repo at `~/.config/git/hooks/`. After its own checks, each hook runs the repo's hook of the same name from `.git/hooks/`, if there is one.
 
 | Hook | Refuses |
@@ -253,6 +256,23 @@ The `bin` package links commands into `~/.local/bin` and guards into `~/.local/g
 
 - `agents-link [--check] [folder...]` keeps `AGENTS.md` and `CLAUDE.md` linked in every folder under `~/code`, or the folders you name. Where only one is a file, the other becomes a link to it. Identical files become a link. Different files, and broken links, are reported for you to merge by hand. `--check` only reports. It skips `node_modules` and the reference clones in `~/code/work/refs/`.
 - `~/.local/guard/terraform` stands in front of Terraform. `.zshenv` and `.zshrc` put `~/.local/guard` first on the `PATH`, so shells, scripts and agents started from them all go through it. Under `~/code/work/`, it refuses `apply`, `destroy`, `import`, `taint`, `untaint`, `force-unlock`, `state rm`/`mv`/`push`/`replace-provider` and `workspace new`/`delete`, because only CI applies Terraform there. `plan` and other read-only commands run as normal. In a folder named `bootstrap`, it asks you to type `<command> bootstrap` first, and it refuses agents and scripts, which have no terminal. Outside `~/code/work/`, Terraform runs untouched.
+
+## Agents
+
+`agents-sync` shares one copy of each skill and MCP config between Claude Code, Amp, Pi and Antigravity (`agy`), using symlinks.
+
+**Global.** `agents/AGENTS.md` and the two skills in `agents/skills/`, `writing` and `commit`. There are no global MCP servers.
+
+**Per project.** Put skills in `.agents/skills/` and MCP servers in `.mcp.json`, then run `agents-sync` in the project folder.
+
+| Tool | Skills | MCP |
+|---|---|---|
+| Claude Code | links in `.claude/skills/` | `.mcp.json` |
+| Pi | `.agents/skills/` | `.pi/mcp.json` links to `.mcp.json` |
+| Amp | `.agents/skills/` | add with `amp mcp add --workspace`, because it cannot read `.mcp.json` |
+| `agy` | `.agents/skills/` | a plugin in `.agents/plugins/` links to `.mcp.json` |
+
+The global git ignore hides these files, so they stay on this Mac. `agents-sync --check` changes nothing and reports missing links and anything installed globally. It cannot see skills or MCP servers held in your claude.ai or Amp accounts.
 
 ## Updates
 

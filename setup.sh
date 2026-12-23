@@ -256,6 +256,18 @@ setup_user() {
     link_dotfiles
     check_legacy_gitconfig
 
+    # A real file, not a link: Amp records approved MCP servers in it, and
+    # their names must not reach this public repo.
+    local amp="$HOME/.config/amp/settings.json"
+    if [[ ! -e "$amp" ]]; then
+        rm -f "$amp"
+        mkdir -p "$(dirname "$amp")"
+        cp "$REPO/templates/amp-settings.json" "$amp"
+    fi
+
+    log "Linking the global agent skills and instructions"
+    try "$REPO/dotfiles/bin/.local/bin/agents-sync" "$HOME"
+
     log "Installing and updating the Rust toolchain"
     try "$HOMEBREW_PREFIX/opt/rustup/bin/rustup" default stable
     try "$HOMEBREW_PREFIX/opt/rustup/bin/rustup" update

@@ -9,6 +9,7 @@ MEMORY.local.md
 .github/copilot-instructions.md
 
 # Agent skills and settings
+.mcp.json
 SKILL.md
 skills-lock.json
 .agents/

@@ -9,3 +9,9 @@ dotfiles/zed/.config/zed/prompts/prompts-library-db.0.mdb/lock.mdb
 
 # The work git identity is written per Mac by setup.sh and never committed.
 dotfiles/git/.config/git/work
+
+# The global git ignore hides agent files. This folder is their source, so
+# track it.
+!/agents/
+!/agents/**
+/agents/**/.DS_Store
