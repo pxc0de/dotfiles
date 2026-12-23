@@ -54,7 +54,7 @@ if role == "work"
 
   # AI tools
   cask "amp-app"
-  cask "gemini"
+  cask "google-gemini"
 
   # Apps
   cask "notion"
