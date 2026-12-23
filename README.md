@@ -185,7 +185,6 @@ The setup needs an administrator account, because it installs Homebrew and turns
 | Amp CLI and desktop | `setup.sh`, `Brewfile` | The CLI uses Amp's own installer in `~/.amp/bin`. Run `amp login`. Settings are in `dotfiles/amp`. |
 | Pi CLI | `setup.sh` | Pi's own installer in `~/.pi/agent`, updated with `pi update`. Run `/login` inside `pi`. |
 | Antigravity CLI (`agy`) and Gemini | `setup.sh`, `Brewfile` | |
-| Notion | `Brewfile` | |
 
 The company's device management installs Jamf Protect. Leave it alone.
 
