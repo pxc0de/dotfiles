@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Shares one copy of each skill and MCP config between agents, using symlinks.
+
+Usage: agents-sync [--check] [folder]
+  folder    project to link. Defaults to the current folder.
+  --check   change nothing, and exit 1 if a link is missing or something is
+            installed globally
+
+Global: links ~/dotfiles/agents (AGENTS.md and skills) into each tool.
+Project: .agents/skills and .mcp.json are the source. A skill or MCP config that
+another tool installed elsewhere is moved there first. Nothing is copied or
+deleted.
+"""
+
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+SOURCE = Path(__file__).resolve().parents[4] / "agents"
+ARGS = sys.argv[1:]
+CHECK = "--check" in ARGS
+FOLDERS = [a for a in ARGS if a != "--check"]
+
+INSTRUCTIONS = [".claude/CLAUDE.md", ".pi/agent/AGENTS.md", ".config/amp/AGENTS.md", ".gemini/GEMINI.md"]
+# Pi and Amp read ~/.agents/skills.
+SKILL_DIRS = [".agents/skills", ".claude/skills", ".gemini/config/skills"]
+OTHER_SKILL_DIRS = [".config/agents/skills", ".config/amp/skills", ".pi/agent/skills", ".gemini/skills"]
+GLOBAL_MCP = [(".claude.json", "mcpServers"), ("Library/Application Support/Claude/claude_desktop_config.json", "mcpServers"),
+              (".config/amp/settings.json", "amp.mcpServers"), (".pi/agent/mcp.json", "mcpServers"),
+              (".gemini/config/mcp_config.json", "mcpServers")]
+EXTENSION_DIRS = [".config/amp/plugins", ".pi/agent/extensions", ".gemini/config/plugins"]
+
+problems = []
+changes = []
+
+
+def show(path):
+    return str(path).replace(str(HOME), "~", 1)
+
+
+def read_json(path):
+    try:
+        return json.loads(path.read_text() or "{}") if path.exists() else {}
+    except json.JSONDecodeError as error:
+        problems.append(f"{show(path)} is not valid JSON: {error}")
+        return {}
+
+
+def entries(folder):
+    return sorted(e for e in folder.iterdir() if not e.name.startswith(".")) if folder.is_dir() else []
+
+
+def link(path, target, relative=False):
+    if path.is_symlink() and path.resolve() == target.resolve():
+        return
+    if path.exists() or path.is_symlink():
+        problems.append(f"{show(path)} is in the way. Delete it or merge it into {show(target)}.")
+        return
+    changes.append(f"link {show(path)} -> {show(target)}")
+    if not CHECK:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.symlink_to(os.path.relpath(target, path.parent) if relative else target)
+
+
+def move(path, target):
+    changes.append(f"move {show(path)} -> {show(target)}")
+    if not CHECK:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(path, target)
+
+
+def sync_global():
+    for path in INSTRUCTIONS:
+        link(HOME / path, SOURCE / "AGENTS.md")
+    ours = {skill.name: skill for skill in entries(SOURCE / "skills")}
+    for folder in SKILL_DIRS:
+        for name, skill in ours.items():
+            link(HOME / folder / name, skill)
+    for folder in SKILL_DIRS + OTHER_SKILL_DIRS:
+        for entry in entries(HOME / folder):
+            # synced/ holds the claude.ai account skills.
+            if entry.name != "synced" and not (folder in SKILL_DIRS and entry.name in ours):
+                problems.append(f"global skill: {show(entry)}")
+    for path, key in GLOBAL_MCP:
+        for name in read_json(HOME / path).get(key, {}):
+            problems.append(f"global MCP server in ~/{path}: {name}")
+    for folder in EXTENSION_DIRS:
+        problems.extend(f"global plugin or extension: {show(e)}" for e in entries(HOME / folder))
+    plugins = read_json(HOME / ".claude/plugins/installed_plugins.json").get("plugins", {})
+    problems.extend(f"global Claude plugin: {name}" for name in plugins)
+    packages = read_json(HOME / ".pi/agent/settings.json").get("packages", [])
+    problems.extend(f"global Pi package: {package}" for package in packages)
+
+
+def sync_skills(project):
+    shared = project / ".agents/skills"
+    claude = project / ".claude/skills"
+    names = {e.name for e in entries(shared)}
+    pending = set()  # --check: skills that would move, so their link is not in the way
+    for entry in entries(claude):
+        if entry.is_dir() and not entry.is_symlink() and entry.name not in names:
+            move(entry, shared / entry.name)
+            names.add(entry.name)
+            if CHECK:
+                pending.add(entry.name)
+    for name in sorted(names - pending):
+        link(claude / name, shared / name, relative=True)
+    for entry in entries(claude):
+        if entry.is_symlink() and not entry.exists():
+            problems.append(f"{show(entry)} is a broken link")
+
+
+def sync_mcp(project):
+    source = project / ".mcp.json"
+    pi = project / ".pi/mcp.json"
+    if pi.is_file() and not pi.is_symlink() and not source.exists():
+        move(pi, source)
+    if not (source.exists() or (CHECK and pi.is_file())):
+        return
+    servers = read_json(source).get("mcpServers", {})
+    link(pi, source, relative=True)
+    # agy takes project servers only from a plugin folder.
+    plugin = project / ".agents/plugins/project-mcp"
+    if not (plugin / "plugin.json").exists():
+        changes.append(f"write {show(plugin / 'plugin.json')}")
+        if not CHECK:
+            plugin.mkdir(parents=True, exist_ok=True)
+            (plugin / "plugin.json").write_text('{"name": "project-mcp", "description": "Servers from .mcp.json"}\n')
+    link(plugin / "mcp_config.json", source, relative=True)
+    for name, server in servers.items():
+        if "url" in server and "type" not in server:
+            problems.append(f'{show(source)}: add "type": "http" to {name}, or Claude Code cannot load it')
+    if servers:
+        amp = read_json(project / ".amp/settings.json").get("amp.mcpServers", {})
+        missing = sorted(set(servers) - set(amp))
+        if missing:
+            print(f"note: Amp cannot read .mcp.json. For {', '.join(missing)}, run amp mcp add --workspace.")
+
+
+def main():
+    project = Path(FOLDERS[0] if FOLDERS else ".").resolve()
+    if not project.is_dir():
+        sys.exit(f"{project} is not a folder")
+    sync_global()
+    if project != HOME:
+        sync_skills(project)
+        sync_mcp(project)
+    for change in changes:
+        print(f"{'would ' if CHECK else ''}{change}")
+    for problem in problems:
+        print(f"problem: {problem}", file=sys.stderr)
+    failed = bool(problems or (CHECK and changes))
+    if not failed:
+        print("Agent setup is in order.")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
