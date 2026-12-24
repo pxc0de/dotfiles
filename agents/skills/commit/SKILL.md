@@ -1,13 +1,13 @@
 ---
 name: commit
-description: Commit the current changes with a message in a fixed format, a subsystem prefix, a short imperative summary, optional references and a prose description. The commit is authored by the user alone, with no co-author of any kind. Use it whenever the user asks for a commit, in any wording, such as "commit this", "make a commit" or "check this in", whether or not they name the skill. Never commit when the user has not asked.
+description: Commit the current changes with a message in a fixed format, a subsystem prefix, a short imperative summary, optional references and a prose description. The commit is authored by the user alone, with no co-author of any kind. Use it whenever the user asks for a commit, in any wording, such as "commit this", "make a commit" or "check this in", whether or not they name the skill. Never commit when the user has not asked, unless the project's instructions say to.
 ---
 
 # Commit
 
 Write a commit message in the format below and create the commit.
 
-Run this skill whenever the user asks for a commit, whether or not they name the skill. Do not commit on your own initiative.
+Run this skill whenever the user asks for a commit, whether or not they name the skill. Do not commit on your own initiative, unless the project's instructions say to.
 
 ## Author
 
@@ -58,7 +58,7 @@ The user is the only author of every commit.
 6. Check the message against the core `writing` skill, then create the commit. Never skip hooks with `--no-verify`.
 7. Show the user the commit hash, the author and the subject line.
 
-Do not push. Leave that to the user.
+Do not push, unless the user or the project's instructions say to.
 
 ## Credit
 
